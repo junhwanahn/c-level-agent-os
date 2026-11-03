@@ -1,0 +1,28 @@
+[project]
+name = "c-level-agent-os"
+version = "0.1.0"
+description = "One operating structure for a one-person company run by an AI executive team (Claude Code)."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+# the same as requirements.txt (pip users keep using that file)
+dependencies = ["pyyaml>=5.4"]
+
+[dependency-groups]
+# requirements-dev.txt adds pytest; ruff is the linter (uv run ruff check)
+dev = ["pytest>=7", "ruff"]
+
+[tool.uv]
+# scripts, not a package: uv sync installs the dependencies only
+package = false
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+src = ["scripts"]  # scripts/ is on sys.path: install, doctor are first-party imports
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+# E501: 46 existing lines are wider than 120 (mostly user-facing text); rewrapping them is not a lint fix.
+# E731: one lambda in scripts/report_daemon.py; turning it into a def is a code change, not a lint fix.
+ignore = ["E501", "E731"]

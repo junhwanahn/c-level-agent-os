@@ -70,6 +70,10 @@ python3 scripts/report_daemon.py --once --dry-run
 
 이 다섯 줄만으로는 내일 아침 보고가 오지 않는다. 보고는 서비스가 만들므로 3절(서비스 등록)까지 마친다.
 
+**[uv](https://docs.astral.sh/uv/) 가 있으면 권장:** `cd my-company` 다음에 `uv sync --no-dev && source .venv/bin/activate`
+를 실행하고 나머지 줄은 그대로 입력한다. `uv sync` 는 `uv.lock` 에 고정된 버전으로 `.venv` 를 만든다. 새 터미널 창에서는
+`python3` 명령 전에 `source .venv/bin/activate` 를 다시 실행한다. uv 가 없으면 달라지는 것이 없다(설치기가 pip 를 제안한다).
+
 시간·사용량: 첫 계획 생성 5~15분, 매일 보고 2회는 각각 1~3분, 모두 본인의 Claude 구독 사용량을 쓴다.
 
 1. **받기.** 템플릿을 새 폴더 `my-company` 로 받는다. 이 폴더가 회사의 CEO 폴더가 된다.
@@ -78,7 +82,8 @@ python3 scripts/report_daemon.py --once --dry-run
 2. **설치.** 질문 12개(작업 폴더를 등록하면 하나당 7개 더), 약 3분. 모든 질문에 [대괄호] 기본값이 있거나 Enter 가
    무엇을 하는지 적혀 있어서, 끝까지 Enter 만 눌러도 설치가 끝난다(작업 폴더 없이 설치되고, 설치기를 다시 실행해
    나중에 추가할 수 있다). 언제든 Ctrl+C 로 멈출 수 있고, 마지막 질문 전에는 설치 파일을 하나도 쓰지 않는다. 유일한 의존성
-   PyYAML 이 없으면 설치를 제안한다. *보고를 어디로 받을까?* 에서 Enter 를 누르면 기본값 `none` 이다: 보고가 파일로 저장되고
+   PyYAML 이 없으면 설치를 제안한다(PATH 에 uv 가 있으면 `uv sync` 로 `.venv` 를 만들고 `.venv/bin/python` 으로 이어서
+   실행한다. 없으면 pip). *보고를 어디로 받을까?* 에서 Enter 를 누르면 기본값 `none` 이다: 보고가 파일로 저장되고
    봇 토큰이 필요 없다. 텔레그램으로 받으려면 거기서 `telegram` 이라고 답하거나 나중에
    `python3 scripts/install.py --reconfigure delivery` 를 실행한다. 마지막에 점검을 돌리고 한 줄로 끝난다:
    `STATUS: COMPLETE`, 또는 고칠 항목을 나열한 `NOT COMPLETE`. 요약은 실제로 쓴 파일을 다시 읽어 보여주고, 3절의 서비스
@@ -224,7 +229,9 @@ cp "$TEMPLATE"/tests/{test_logic_agent,test_report_daemon,test_first_plan}.py te
 cp "$TEMPLATE"/.gitignore .
 ```
 
-유일한 의존성은 PyYAML 이다(macOS 에는 `pip` 명령이 없다. `python3 -m pip` 는 항상 된다). 쓰지 않을 역할은 `.claude/agents/` 에서
+유일한 의존성은 PyYAML 이다(macOS 에는 `pip` 명령이 없다. `python3 -m pip` 는 항상 된다). uv 를 쓰면 pip 줄 대신
+`uv sync --no-dev --project "$TEMPLATE"` 를 실행하고 `source "$TEMPLATE"/.venv/bin/activate` 한다(또는 `python3` 자리에
+`"$TEMPLATE"/.venv/bin/python`). 쓰지 않을 역할은 `.claude/agents/` 에서
 지운다. `templates/` 사본은 `--render-service` 와 `--reconfigure` 가 읽는다. `.gitignore` 는 `state/` 와 `service/` 를 git 에서 뺀다.
 
 그다음 편집한다(모든 `{{...}}`. `UNIT_1`, `UNIT_2` 처럼 번호 붙은 것은 항목당 한 줄. `CLAUDE.md` 맨 위 주석은 지운다):
@@ -255,13 +262,14 @@ python3 scripts/report_daemon.py --once --dry-run
   `python3 scripts/logic_agent.py shop -p "인계 문서를 읽고 현황을 5줄로 보고" --dry-run` 을 실행한다(`shop` 자리에 정한 이름).
 - dry-run 출력의 `--disallowedTools` 에 실제 크리티컬 존 경로가 있어야 한다. 거부 규칙이 자리표시자로 남아 있으면 실행기는 실제 호출을 거부한다.
 - 테스트는 선택이다: `python3 -m pip install --user -r requirements-dev.txt && python3 -m pytest tests -q`,
-  pytest 없이 `python3 -m unittest discover tests`.
+  pytest 없이 `python3 -m unittest discover tests`. uv 를 쓰면 템플릿 클론에서 `uv run pytest -q`, 린트는
+  `uv run ruff check`(`uv run` 이 pytest·ruff 를 `.venv` 에 더한다).
 - `--dry-run` 을 빼면 Claude 를 호출한다. 오너가 허용 목록을 확정하기 전(`permissions_status: confirmed` +
   `permissions_confirmed` 의 날짜·확정자·원문·범위)에는 에이전트가 그 프로젝트의 `.claude/settings*.json` 이 허용한 도구만 쓴다.
   없으면 "Needed permission: …" 으로 끝나는 읽기 전용 보고를 예상한다. 프로젝트 에이전트는 CEO 에이전트가 직접 부른다.
   대표가 실행기를 손으로 돌릴 필요는 없다.
-- 가상환경을 쓰려면: `python3 -m venv .venv && .venv/bin/python -m pip install pyyaml` 후 `--render-service` 를 포함해 어디서나
-  `.venv/bin/python` 을 쓴다(서비스는 서비스 파일을 쓴 python 으로 실행된다).
+- 가상환경을 쓰려면: `uv sync --no-dev`(uv) 또는 `python3 -m venv .venv && .venv/bin/python -m pip install pyyaml` 후
+  `--render-service` 를 포함해 어디서나 `.venv/bin/python` 을 쓴다(서비스는 서비스 파일을 쓴 python 으로 실행된다).
 
 ## 5. 이것은 무엇이고, 무엇이 아닌가
 
@@ -321,6 +329,7 @@ scripts/logic_agent.py            headless 실행기
 scripts/report_daemon.py          보고 데몬-lite: 2계층 보고, 예약 트리거, 텔레그램
 tests/                            설치기·실행기·데몬 테스트(임시 폴더, stub CLI, 실제 호출 없음)
 requirements.txt                  PyYAML(필수). requirements-dev.txt 는 pytest 추가(선택)
+pyproject.toml, uv.lock           uv 용 같은 의존성(uv sync. dev 그룹: pytest, ruff)과 ruff 설정
 ```
 
 문서 본문, 템플릿, 스킬 파일은 영문입니다. 설치기의 질문·오류·요약 핵심 문구는 한국어 로캘이면 한국어로 나오고(`--lang en|ko`),

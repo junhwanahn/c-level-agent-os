@@ -312,6 +312,7 @@ def check_queue(queue: Path, before_text: str, stamp: str, today: date) -> dict:
     """What the run did to the queue. Earlier items are never lost or changed: when the agent changed or removed
     one (or left a new item that needs a fix), the earlier text is restored and only the new items are added."""
     import yaml
+
     import install  # noqa: E402  (the installer's append keeps comments and checks the result)
     res = {"added": [], "restored": False, "rebuilt": "", "backup": "", "problems": [], "unchecked": False}
     try:

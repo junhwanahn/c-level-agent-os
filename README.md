@@ -72,6 +72,11 @@ python3 scripts/report_daemon.py --once --dry-run
 These five lines do not yet bring tomorrow's report by themselves: a service makes the reports, so finish with
 section 3 (register the service).
 
+**Recommended if you have [uv](https://docs.astral.sh/uv/):** after `cd my-company`, run
+`uv sync --no-dev && source .venv/bin/activate`, then the same lines. `uv sync` creates `.venv` with the exact versions
+in `uv.lock`. In a new Terminal window, run `source .venv/bin/activate` again before the `python3` commands. Without uv
+nothing changes: the installer offers pip, as below.
+
 Time and usage: the first plan takes 5-15 minutes, each of the 2 daily reports 1-3 minutes; all of it uses your own
 Claude subscription.
 
@@ -82,7 +87,8 @@ Claude subscription.
    default in [brackets] or says what Enter does, so pressing Enter all the way through works: you get an
    installation without work folders and can add them later by running the installer again. Ctrl+C stops at any
    time; no installation file is written before the last question. If PyYAML (the only dependency) is missing, it
-   offers to install it. Pressing Enter at *How should reports reach you?* keeps the default `none`: reports are
+   offers to install it (with uv on PATH: `uv sync` into `.venv`, then the installer continues with `.venv/bin/python`;
+   otherwise pip). Pressing Enter at *How should reports reach you?* keeps the default `none`: reports are
    saved as files and no bot token is needed. Answer `telegram` there (or later:
    `python3 scripts/install.py --reconfigure delivery`) to receive them by Telegram. It ends with a check and one
    line: `STATUS: COMPLETE`, or `NOT COMPLETE` with the exact things to fix. The summary is read back from the files
@@ -242,7 +248,9 @@ cp "$TEMPLATE"/tests/{test_logic_agent,test_report_daemon,test_first_plan}.py te
 cp "$TEMPLATE"/.gitignore .
 ```
 
-PyYAML is the only dependency (macOS has no `pip` command; `python3 -m pip` always works). Delete the role agents you
+PyYAML is the only dependency (macOS has no `pip` command; `python3 -m pip` always works). With uv, use
+`uv sync --no-dev --project "$TEMPLATE"` instead of the pip line, then `source "$TEMPLATE"/.venv/bin/activate` (or
+`"$TEMPLATE"/.venv/bin/python` in place of `python3`). Delete the role agents you
 do not want from `.claude/agents/`. The `templates/` copy is what `--render-service` and `--reconfigure` read, and
 `.gitignore` keeps `state/` and `service/` out of git.
 
@@ -277,13 +285,15 @@ python3 scripts/report_daemon.py --once --dry-run
 - In the dry-run output, `--disallowedTools` must list your real critical-zone paths. The runner refuses real calls
   while a denied rule is still a placeholder.
 - Tests are optional: `python3 -m pip install --user -r requirements-dev.txt && python3 -m pytest tests -q`, or
-  without pytest `python3 -m unittest discover tests`.
+  without pytest `python3 -m unittest discover tests`. With uv, in the template clone: `uv run pytest -q` and the lint
+  `uv run ruff check` (`uv run` adds pytest and ruff to `.venv`).
 - Dropping `--dry-run` calls Claude. Until you confirm the allowlist (`permissions_status: confirmed` plus
   `permissions_confirmed`: date, by, your quote, scope), an agent has only the tools of its own project's
   `.claude/settings*.json`; with none, expect a read-only report ending in "Needed permission: …".
   The CEO agent calls project agents itself; you do not need to run the runner by hand.
-- Prefer a virtual environment? `python3 -m venv .venv && .venv/bin/python -m pip install pyyaml`, then use
-  `.venv/bin/python` everywhere, including for `--render-service` (the service runs the python that wrote it).
+- Prefer a virtual environment? `uv sync --no-dev` (uv), or
+  `python3 -m venv .venv && .venv/bin/python -m pip install pyyaml`; then use `.venv/bin/python` everywhere, including
+  for `--render-service` (the service runs the python that wrote it).
 
 ## 5. What this is, and what it is not
 
@@ -343,6 +353,7 @@ scripts/logic_agent.py            headless runner
 scripts/report_daemon.py          reporting daemon-lite: two-layer report, scheduled triggers, Telegram
 tests/                            installer, runner and daemon tests (temp dirs, stub CLI, no real calls)
 requirements.txt                  PyYAML (required); requirements-dev.txt adds pytest (optional)
+pyproject.toml, uv.lock           the same for uv (uv sync; dev group: pytest, ruff) and the ruff settings
 ```
 
 ## 6. Not a developer? Paid install and 30-day coaching

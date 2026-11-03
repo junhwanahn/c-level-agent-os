@@ -1238,7 +1238,8 @@ class Docs(unittest.TestCase):
 
     def test_pip_install_hides_the_upgrade_notice(self):
         out = io.StringIO()
-        with mock.patch.object(install, "_has_yaml", return_value=False), contextlib.redirect_stdout(out):
+        with mock.patch.object(install, "_has_yaml", return_value=False), contextlib.redirect_stdout(out), \
+                mock.patch.object(install.shutil, "which", return_value=None):  # no uv on PATH: the pip path
             self.assertFalse(install.ensure_yaml(False, "en", None))
         self.assertIn("--disable-pip-version-check", out.getvalue())
 

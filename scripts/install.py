@@ -77,7 +77,8 @@ ANSWERS (YAML; every key optional except each project's protected-zone decision)
 A project without a protected-zone decision (missing, empty or null `protected`, and no explicit none)
 keeps the template's placeholder rule, so the install is reported NOT COMPLETE until you answer it.
 
-Dependencies: Python 3.9+ and PyYAML (interactive mode offers to install PyYAML for you).
+Dependencies: Python 3.9+ and PyYAML (interactive mode offers to install PyYAML for you: with uv on PATH by
+`uv sync` into .venv from uv.lock, then the installer restarts with .venv/bin/python; otherwise with pip).
 """
 from __future__ import annotations
 
@@ -241,6 +242,19 @@ MSG = {
                     "PyYAML 설치에 실패했다. 가상환경으로 진행한다:\n"
                     "  python3 -m venv .venv && .venv/bin/python -m pip install pyyaml\n"
                     "  .venv/bin/python scripts/install.py"),
+    "uv_missing": ("PyYAML (the only dependency) is missing. uv is installed, so this command creates the environment "
+                   "{venv}\nwith PyYAML (the version in uv.lock):\n  {cmd}",
+                   "필수 의존성 PyYAML 이 없다. uv 가 있으므로 이 명령으로 PyYAML(uv.lock 에 고정된 버전)이 든\n"
+                   "환경 {venv} 를 만든다:\n  {cmd}"),
+    "uv_rerun": ("Then run the installer again with {py} instead of python3.",
+                 "그 뒤 python3 대신 {py} 로 설치기를 다시 실행한다."),
+    "uv_failed": ("uv sync did not finish; using pip instead.", "uv sync 가 끝나지 않았다. pip 로 진행한다."),
+    "uv_ready": ("Environment ready. The installer continues with {py}; the service it writes runs that python too.",
+                 "환경 준비 완료. 설치기는 {py} 로 이어서 실행되고, 설치기가 쓰는 서비스도 그 python 을 쓴다."),
+    "uv_activate": ("This python is the uv environment {venv}: in each new Terminal window run  source {act}  first,\n"
+                    "so that python3 in the commands below means it (the service runs it by itself).",
+                    "이 python 은 uv 환경 {venv} 다. 새 터미널 창마다 먼저  source {act}  를 실행해야\n"
+                    "아래 명령의 python3 가 이 환경을 쓴다(서비스는 알아서 이 python 을 쓴다)."),
     "invalid": ("  {err} (Ctrl+C to stop)", "  {err} (멈추려면 Ctrl+C)"),
     "err_name": ("start with a letter; letters, digits, _ or - only", "영문자로 시작하고 영문·숫자·_·- 만 쓴다"),
     "err_name_taken": ("{name} is already used by another project", "{name} 은(는) 다른 프로젝트가 이미 쓴다"),
@@ -1733,6 +1747,9 @@ def summary_lines(dest: Path, actual: dict, rep, fixes: list, complete: bool, la
     L.append("sign-in:  " + say(lang, {True: "signin_ok", False: "signin_no"}.get(login, "signin_unknown")))
     L.append(f"doctor:   {rep.count('ok')} ok, {rep.count('warn')} warning(s), {rep.count('fail')} failure(s)")
     L.append("")
+    uv_env = uv_env_of_this_python()
+    if uv_env:  # python3 in the lines below is this environment only once it is activated
+        L += [say(lang, "uv_activate", venv=uv_env, act=shlex.quote(str(uv_env / "bin" / "activate"))), ""]
     if not complete:
         L.append(say(lang, "status_not"))
         L += [f"  - {x}" if not x.startswith("  ") else f"  {x}" for x in fixes]
@@ -1967,10 +1984,53 @@ def _has_yaml() -> bool:
         return False
 
 
-def ensure_yaml(interactive: bool, lang: str, pr: Optional[Prompter]) -> bool:
-    """PyYAML present, or installed now with the owner's yes (interactive only)."""
+def uv_env_of_this_python() -> Optional[Path]:
+    """The environment this installer runs in, when uv made it (its pyvenv.cfg has a uv line); else None."""
+    if sys.prefix == getattr(sys, "base_prefix", sys.prefix):
+        return None
+    try:
+        cfg = (Path(sys.prefix) / "pyvenv.cfg").read_text()
+    except OSError:
+        return None
+    return Path(sys.prefix) if re.search(r"(?m)^uv\s*=", cfg) else None
+
+
+def uv_sync_env(uv: str, interactive: bool, lang: str, pr: Optional[Prompter], argv: Optional[list]) -> Optional[bool]:
+    """uv on PATH: `uv sync` makes .venv next to pyproject.toml with the locked PyYAML, then the installer starts
+    again with that python (the service file names the python that wrote it). False = not run (no questions, or
+    the owner said no); None = uv sync failed, the pip path follows. On success this process is replaced."""
+    venv = TEMPLATE_ROOT / ".venv"
+    py = venv / "bin" / "python"
+    cmd = [uv, "sync", "--locked", "--no-dev", "--project", str(TEMPLATE_ROOT), "--python", sys.executable]
+    print(say(lang, "uv_missing", venv=venv, cmd=" ".join(shlex.quote(c) for c in cmd)))
+    if not interactive:
+        print(say(lang, "uv_rerun", py=py))
+        return False
+    if not pr.yes("yaml_install_now", default=True):
+        return False
+    try:
+        code = subprocess.call(cmd)
+    except OSError:
+        code = -1
+    if code != 0 or not py.is_file():
+        print(say(lang, "uv_failed"))
+        return None
+    print(say(lang, "uv_ready", py=py), flush=True)
+    os.execv(str(py), [str(py), str(Path(__file__).resolve())] + list(sys.argv[1:] if argv is None else argv))
+    return None  # not reached
+
+
+def ensure_yaml(interactive: bool, lang: str, pr: Optional[Prompter], argv: Optional[list] = None) -> bool:
+    """PyYAML present, or installed now with the owner's yes (interactive only): with uv on PATH by `uv sync`
+    into .venv (the installer then restarts with that python), otherwise (or if uv sync fails) with pip."""
     if _has_yaml():
         return True
+    uv = shutil.which("uv")
+    here = Path(sys.prefix).resolve() == (TEMPLATE_ROOT / ".venv").resolve()  # already in it: never loop
+    if uv and not here and (TEMPLATE_ROOT / "pyproject.toml").is_file() and (TEMPLATE_ROOT / "uv.lock").is_file():
+        done = uv_sync_env(uv, interactive, lang, pr, argv)
+        if done is not None:
+            return done
     in_venv = sys.prefix != getattr(sys, "base_prefix", sys.prefix)
     cmd = ([sys.executable, "-m", "pip", "install", "--disable-pip-version-check"]
            + ([] if in_venv else ["--user"]) + ["pyyaml"])
@@ -2015,7 +2075,7 @@ def main(argv: Optional[list] = None, inp: Callable = input) -> int:
         return 1 if doctor.run(dest, verbose=a.verbose).failures else 0
     interactive = not (a.answers or a.to or a.render_service)
     pr = Prompter(lang, inp=inp) if interactive else None
-    if not ensure_yaml(interactive, lang, pr):
+    if not ensure_yaml(interactive, lang, pr, argv):
         return 1
     import yaml
     if a.render_service:
