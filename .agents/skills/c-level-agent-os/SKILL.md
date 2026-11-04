@@ -54,8 +54,8 @@ Ask these questions together and wait for the answers. Do not guess an answer; o
 4. Messenger [none]: `none` (reports saved as files under `state/report_daemon/reports/`, no bot needed), or
    `telegram` (the owner creates a bot; the token goes into the registered service definition, by the owner).
 5. Roles to install [cto, cro, cfo, cmo].
-6. Work folders for the agents (a project: for example the folder for the owner's documents and plans; none yet is
-   fine, one can be added later): for each one a short name (letters, digits, `_`, `-`), one line, its folder,
+6. Work folders for the agents (a project: for example the folder for the owner's documents and plans; a folder of
+   its own, never the CEO folder or a folder that contains it; none yet is fine, one can be added later): for each one a short name (letters, digits, `_`, `-`), one line, its folder,
    how the owner works with it (`headless` = the CEO calls it, `live` = the owner's own daily terminal,
    `in_session` = a helper inside the CEO session), and its handoff file [HANDOFF.md]; the installer creates that
    file (title, "no work yet", an empty first-task line) when the folder has none.

@@ -83,16 +83,18 @@ Claude subscription.
 1. **Get it.** Downloads the template into a new folder `my-company`; that folder becomes your company's CEO folder.
    The clone creates the folder: do not create it with mkdir first (an empty one does no harm).
    No git? Download the ZIP from GitHub, unzip it, then open Terminal in that folder (see the box below).
-2. **Install.** 12 questions (7 more for each work folder you add), about 3 minutes. Every question shows its
-   default in [brackets] or says what Enter does, so pressing Enter all the way through works: you get an
-   installation without work folders and can add them later by running the installer again. Ctrl+C stops at any
-   time; no installation file is written before the last question. If PyYAML (the only dependency) is missing, it
-   offers to install it (with uv on PATH: `uv sync` into `.venv`, then the installer continues with `.venv/bin/python`;
-   otherwise pip). Pressing Enter at *How should reports reach you?* keeps the default `none`: reports are
-   saved as files and no bot token is needed. Answer `telegram` there (or later:
-   `python3 scripts/install.py --reconfigure delivery`) to receive them by Telegram. It ends with a check and one
-   line: `STATUS: COMPLETE`, or `NOT COMPLETE` with the exact things to fix. The summary is read back from the files
-   it wrote, and it always prints the service commands for section 3 with your paths filled in, also when it says
+2. **Install.** 12 questions (7 more for each work folder you add), about 3 minutes. A work folder is a folder of
+   its own where agents do the company's work (for example `~/shop`), not this company folder; the installer asks
+   again if you give this folder or one above it. Every question shows its default in [brackets] or says what Enter
+   does, so pressing Enter all the way through works: you get an installation without work folders and can add them
+   later by running the installer again. Ctrl+C stops at any time; no installation file is written before the last
+   question. If PyYAML (the only dependency) is missing, it offers to install it (with uv on PATH: `uv sync` into
+   `.venv`, then the installer continues with `.venv/bin/python`; otherwise pip). Pressing Enter at *How should
+   reports reach you?* keeps the default `none`: reports are saved as files and no bot token is needed. Answer
+   `telegram` there (or later: `python3 scripts/install.py --reconfigure delivery`) to receive them by Telegram. It
+   ends with a check and one line: `STATUS: COMPLETE`, or `NOT COMPLETE` with the exact things to fix. The summary
+   is read back from the files it wrote, and it always prints the service commands for section 3 with your paths
+   filled in, also when it says
    `NOT COMPLETE` (fix the listed items first; registering the service can be done right away).
 3. **First plan.** The CEO agent reads your files (company line, handoff notes, queue) and writes a two-week plan to
    `advisory_drafts/<date>-first-plan.md`: where the company stands, three lines per role, what only you can do, and

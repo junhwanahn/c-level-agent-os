@@ -1099,6 +1099,22 @@ class CustomerSession(Base):
         rep, text = self.doctor()
         self.assertTrue(any(lv == "warn" and "input 지원자 수 missing" in m for lv, m in rep.rows), text)
 
+    def test_work_folder_question_says_what_goes_there(self):
+        rc, out, asked = interactive(self, [""] * 9 + ["y", str(self.tmp), "", "", "", "", ""])
+        self.assertEqual(rc, 0, out)
+        self.assertTrue(any(p.strip().startswith("Path of the work folder: a folder of its own, not this company folder "
+                                                 "(e.g. ~/shop;") for p in asked), asked)
+        guard = [p for p in asked if "is this company folder or contains it" in p]
+        self.assertTrue(guard and guard[0].rstrip().endswith("[y/N]:"), asked)  # a folder above it: Enter = no
+        self.assertEqual(yaml.safe_load(self.read("config/logic_agents.yaml"))["agents"], {})
+        rc, out, asked = interactive(self, ["2"] + [""] * 9 + ["y", str(self.dest), "y", "", "", "", "", "", "none"],
+                                     lang="ko")
+        self.assertEqual(rc, 0, out)  # a yes keeps it: the owner's call
+        self.assertTrue(any("이 회사 폴더이거나 그 폴더를 안에 품고 있다" in p for p in asked), asked)
+        self.assertTrue(any(p.strip().startswith("인계 문서(가장 먼저 읽는 메모, 작업 폴더 기준 경로. 없으면 설치기가 "
+                                                 "만든다)") for p in asked), asked)
+        self.assertEqual(list(yaml.safe_load(self.read("config/logic_agents.yaml"))["agents"]), ["ceo"])
+
     def test_interactive_number_file_line(self):
         rc, out, asked = interactive(self, [""] * 11 + ["applicants = ops/applicants.csv", ""])
         self.assertEqual(rc, 0, out)

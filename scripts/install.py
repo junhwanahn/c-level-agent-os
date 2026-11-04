@@ -183,8 +183,14 @@ MSG = {
                       "지난번 작업 폴더 {n}개를 유지할까요: {names}?"),
     "p_path_hint": ("  Tip: drag the folder from Finder into this window to type its path.",
                     "  팁: Finder 에서 폴더를 이 터미널 창으로 끌어다 놓으면 경로가 입력된다."),
-    "p_path": ("  Its folder (absolute path, or starting with ~; Enter = do not add a project)",
-               "  폴더 경로(절대경로 또는 ~ 로 시작. Enter = 프로젝트를 추가하지 않고 돌아감)"),
+    "p_path": ("  Path of the work folder: a folder of its own, not this company folder (e.g. ~/shop; absolute or "
+               "starting with ~; Enter = do not add one)",
+               "  작업 폴더 경로: 이 회사 폴더가 아닌 별도 폴더(예: ~/shop. 절대경로 또는 ~ 로 시작. "
+               "Enter = 추가하지 않고 돌아감)"),
+    "p_path_is_company": ("  {path} is this company folder or contains it. A work folder is a separate folder: the "
+                          "agents\n  would be allowed to edit the company folder's own settings from there. Use it anyway?",
+                          "  {path} 는 이 회사 폴더이거나 그 폴더를 안에 품고 있다. 작업 폴더는 따로 둔 폴더여야 한다\n"
+                          "  (그대로 쓰면 에이전트가 회사 폴더의 설정 파일까지 수정할 수 있게 된다). 그래도 쓸까?"),
     "p_skipped": ("  No work folder added.", "  작업 폴더를 추가하지 않았다."),
     "p_name": ("  Short name (letters, digits, _ or -)", "  짧은 이름(영문·숫자·_·-)"),
     "p_desc": ("  One line on what it does (optional; Enter = leave empty)", "  하는 일 한 줄(선택. Enter = 비워 둠)"),
@@ -193,12 +199,12 @@ MSG = {
                "    1 = the CEO calls it in the background (headless, recommended)\n"
                "    2 = you work in it yourself in a terminal every day (live)\n"
                "    3 = the CEO runs it as a helper inside its own session (in_session)\n  Choose",
-               "  이 프로젝트와 어떻게 일하나?\n"
+               "  이 작업 폴더와 어떻게 일하나?\n"
                "    1 = CEO 가 백그라운드로 호출(headless, 권장)\n"
                "    2 = 대표가 매일 직접 터미널에서 사용(live)\n"
                "    3 = CEO 세션 안에서 보조로 실행(in_session)\n  선택"),
-    "p_handoff": ("  Its handoff file, the note it reads first (relative to its folder)",
-                  "  인계 문서(가장 먼저 읽는 메모, 프로젝트 폴더 기준 경로)"),
+    "p_handoff": ("  Its handoff file, the note it reads first (relative to its folder; created if it is not there)",
+                  "  인계 문서(가장 먼저 읽는 메모, 작업 폴더 기준 경로. 없으면 설치기가 만든다)"),
     "p_protected_intro": ("  Protected zone of {name}: files or folders that move real money or control live services\n"
                           "  (payments, pricing, live trading, send jobs). Agents will be denied changing them.\n"
                           "  One per line: relative to {path}, ~ or absolute. Empty line = done.",
@@ -209,9 +215,9 @@ MSG = {
     "p_protected_missing": ("  Not found: {path}. Keep it anyway (it will be protected once it exists)?",
                             "  없는 경로다: {path}. 그래도 넣을까(생기면 그때부터 보호된다)?"),
     "p_protected_none": ("  No protected path for {name}. Type a path to add it; type none if nothing there moves\n"
-                         "  money or controls a live service; Enter = do not add this project",
+                         "  money or controls a live service; Enter = do not add this work folder",
                          "  {name} 의 보호 경로가 없다. 경로를 입력하면 추가된다. 돈이 움직이거나 라이브 서비스를 제어하는\n"
-                         "  파일이 정말 없으면 none. Enter = 이 프로젝트를 추가하지 않음"),
+                         "  파일이 정말 없으면 none. Enter = 이 작업 폴더를 추가하지 않음"),
     "no_projects_note": ("No project, so the protected-zone setup is skipped. When you add a project later, "
                          "the installer asks then.",
                          "프로젝트가 없어 보호 구역 설정은 건너뜁니다. 나중에 프로젝트를 추가하면 그때 묻습니다."),
@@ -754,6 +760,9 @@ def ask_project(pr: Prompter, dest: Path, taken=()) -> Optional[dict]:
             print(pr.t("invalid", err=pr.t("err_placeholder")), file=pr.out)
             continue
         full = _abs(dest, path)
+        if (full == dest.resolve() or full in dest.resolve().parents) and \
+                not pr.yes("p_path_is_company", default=False, path=full):
+            continue  # the company folder itself, or a folder above it: almost always a mistake
         if full.is_dir() or pr.yes("p_path_missing", default=False, path=full):
             break
     name = pr.ask("p_name", default=default_name(full.name, taken),
