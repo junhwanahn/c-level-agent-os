@@ -58,7 +58,10 @@ Ask these questions together and wait for the answers. Do not guess an answer; o
    its own, never the CEO folder or a folder that contains it; none yet is fine, one can be added later): for each one a short name (letters, digits, `_`, `-`), one line, its folder,
    how the owner works with it (`headless` = the CEO calls it, `live` = the owner's own daily terminal,
    `in_session` = a helper inside the CEO session), and its handoff file [HANDOFF.md]; the installer creates that
-   file (title, "no work yet", an empty first-task line) when the folder has none.
+   file (title, "no work yet", a first-task line the owner fills from the queue) when the folder has none. A work
+   folder that is the CEO folder or contains it stops the installer before it writes any file: ask the owner for a
+   folder of its own (`company_folder_confirmed: true` is written only by the owner's yes in an interactive install;
+   never add it yourself).
 7. **For each project: its protected zone** — the files or folders that move real money or control live services
    (payments, pricing, live trading, send jobs, service controls). Paths relative to the project folder, `~`, or absolute.
    The answers file counts only the paths under `allow_missing` as checked: a path that does not exist and is not

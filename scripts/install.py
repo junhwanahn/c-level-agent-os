@@ -30,7 +30,7 @@ What it does, in order:
      the files the charter refers to (config/autonomy_policy.md, config/access_control.yaml, HANDOFF.md,
      advisory_drafts/reviews/), config/report_daemon.yaml (a data source that is a file becomes a report input)
      and a service file for launchd or systemd; a project folder without its handoff file gets one
-     (title, "no work yet", an empty first-task line); an existing one is never touched
+     (title, "no work yet", a first-task line the owner fills from the queue); an existing one is never touched
   5. copies the runner, the daemon, the first-plan command, this installer, the check, their tests and
      templates/ (so --reconfigure and --render-service work in the company folder), merges .gitignore, runs
      `git init`
@@ -67,6 +67,7 @@ ANSWERS (YAML; every key optional except each project's protected-zone decision)
       protected: ["billing/**", "config/pricing.yaml"]   # relative to the project folder, ~ or absolute
       allow_missing: ["config/pricing.yaml"]   # optional: protected paths that may not exist yet (or true).
                                        # ONLY these count as checked: any other missing path stops the install
+                                       # a path that is the CEO folder (--dest) or contains it stops the install too
     - name: notes
       path: "~/projects/notes"
       protected: none                  # ONLY when the owner said nothing there moves money or runs live
@@ -144,23 +145,23 @@ MSG = {
               "Stop at any time with Ctrl+C: no installation file is written before the last question.",
               "C-Level Agent OS 설치. 설치 폴더: {dest}\n"
               "질문 {n}개(작업 폴더를 등록하면 하나당 {p}개 더), 약 {m}분.\n"
-              "[대괄호] 안의 값이 기본값이며 Enter 를 누르면 그대로 쓴다. 대괄호가 없는 질문은 Enter 가 무엇을 하는지 적혀 있다.\n"
-              "언제든 Ctrl+C 로 멈출 수 있다. 마지막 질문 전에는 설치 파일을 하나도 쓰지 않는다."),
+              "[대괄호] 안의 값이 기본값이고 Enter 를 누르면 그대로 써요. 대괄호가 없는 질문에는 Enter 가 무엇을 하는지 적혀 있어요.\n"
+              "언제든 Ctrl+C 로 멈출 수 있어요. 마지막 질문 전에는 설치 파일을 하나도 쓰지 않아요."),
     "stopped": ("\nStopped (Ctrl+C). No installation file was written.",
-                "\n멈췄다(Ctrl+C). 설치 파일은 하나도 쓰지 않았다."),
+                "\n멈췄어요(Ctrl+C). 설치 파일은 하나도 쓰지 않았어요."),
     "existing": ("This folder already has an installation ({files}).\n"
                  "  1 = keep it: change nothing; check it and show what the files say\n"
                  "  2 = answer the questions again and overwrite (your last answers are the defaults; each replaced\n"
                  "      file keeps a .bak copy; HANDOFF.md and the queue are never replaced)\n"
                  "  3 = stop\n"
                  "  (only how reports reach you: python3 scripts/install.py --reconfigure delivery)\n  Choose",
-                 "이 폴더에는 이미 설치돼 있다({files}).\n"
-                 "  1 = 유지: 아무것도 바꾸지 않고 점검한 뒤 실제 파일 내용을 보여준다\n"
-                 "  2 = 질문에 다시 답하고 새 답으로 덮어쓴다(지난 답이 기본값. 바뀌는 파일마다 .bak 사본을 남긴다.\n"
-                 "      HANDOFF.md 와 큐는 바꾸지 않는다)\n"
+                 "이 폴더에는 이미 설치돼 있어요({files}).\n"
+                 "  1 = 유지: 아무것도 바꾸지 않고 점검한 뒤 실제 파일 내용을 보여줘요\n"
+                 "  2 = 질문에 다시 답하고 새 답으로 덮어써요(지난 답이 기본값. 바뀌는 파일마다 .bak 사본을 남겨요.\n"
+                 "      HANDOFF.md 와 큐는 바꾸지 않아요)\n"
                  "  3 = 중단\n"
                  "  (보고 받는 곳만 바꾸려면: python3 scripts/install.py --reconfigure delivery)\n  선택"),
-    "aborted": ("Stopped. Nothing was changed.", "중단했다. 아무것도 바꾸지 않았다."),
+    "aborted": ("Stopped. Nothing was changed.", "중단했어요. 아무것도 바꾸지 않았어요."),
     "company": ("Company name", "회사 이름"),
     "company_one_line": ("In one line, what does the company do?", "회사가 하는 일 한 줄"),
     "owner": ("Your name (the owner, the only human)", "대표(유일한 사람) 이름"),
@@ -169,94 +170,94 @@ MSG = {
     "report_times": ("Report times, 24h, comma-separated", "보고 시각(24시간제, 쉼표로 구분)"),
     "messenger": ("How should reports reach you? none = saved as files (no setup; switch later with --reconfigure "
                   "delivery), or telegram (needs a bot token)",
-                  "보고를 어디로 받을까? none = 파일로 저장(설정 없음, 나중에 --reconfigure delivery 로 바꿀 수 있음), "
+                  "보고를 어디로 받을까요? none = 파일로 저장(설정 없음, 나중에 --reconfigure delivery 로 바꿀 수 있음), "
                   "또는 telegram(봇 토큰 필요)"),
     "roles": ("C-level roles to install (any of cto, cro, cfo, cmo)", "설치할 C-level 역할(cto, cro, cfo, cmo 중)"),
     "owner_instruction": ("In your own words: what may the CEO agent do without asking you? (saved verbatim)",
-                          "대표 본인의 말로: CEO 에이전트가 묻지 않고 해도 되는 일은? (그대로 저장된다)"),
+                          "대표 본인의 말로: CEO 에이전트가 묻지 않고 해도 되는 일은 무엇인가요? (그대로 저장돼요)"),
     "add_project": ("Register a work folder for the agents? (e.g. a folder for your documents and plans. The "
                     "protected zone lives inside it. None yet: N; you can add one later)",
-                    "에이전트가 일할 작업 폴더를 등록할까요? (예: 자료·기획서를 둘 폴더. 보호 구역은 이 안에 둡니다. "
-                    "지금 없으면 N, 나중에 추가 가능)"),
+                    "에이전트가 일할 작업 폴더를 등록할까요? (예: 자료·기획서를 둘 폴더. 보호 구역은 이 안에 둬요. "
+                    "지금 없으면 N, 나중에 추가할 수 있어요)"),
     "add_another": ("Register another work folder?", "작업 폴더를 하나 더 등록할까요?"),
     "keep_projects": ("Keep these {n} work folders from last time: {names}?",
                       "지난번 작업 폴더 {n}개를 유지할까요: {names}?"),
     "p_path_hint": ("  Tip: drag the folder from Finder into this window to type its path.",
-                    "  팁: Finder 에서 폴더를 이 터미널 창으로 끌어다 놓으면 경로가 입력된다."),
+                    "  팁: Finder 에서 폴더를 이 터미널 창으로 끌어다 놓으면 경로가 입력돼요."),
     "p_path": ("  Path of the work folder: a folder of its own, not this company folder (e.g. ~/shop; absolute or "
                "starting with ~; Enter = do not add one)",
                "  작업 폴더 경로: 이 회사 폴더가 아닌 별도 폴더(예: ~/shop. 절대경로 또는 ~ 로 시작. "
                "Enter = 추가하지 않고 돌아감)"),
     "p_path_is_company": ("  {path} is this company folder or contains it. A work folder is a separate folder: the "
                           "agents\n  would be allowed to edit the company folder's own settings from there. Use it anyway?",
-                          "  {path} 는 이 회사 폴더이거나 그 폴더를 안에 품고 있다. 작업 폴더는 따로 둔 폴더여야 한다\n"
-                          "  (그대로 쓰면 에이전트가 회사 폴더의 설정 파일까지 수정할 수 있게 된다). 그래도 쓸까?"),
-    "p_skipped": ("  No work folder added.", "  작업 폴더를 추가하지 않았다."),
+                          "  {path} 는 이 회사 폴더이거나 그 폴더를 안에 품고 있어요. 작업 폴더는 따로 둔 폴더여야 해요\n"
+                          "  (그대로 쓰면 에이전트가 회사 폴더의 설정 파일까지 수정할 수 있게 돼요). 그래도 쓸까요?"),
+    "p_skipped": ("  No work folder added.", "  작업 폴더를 추가하지 않았어요."),
     "p_name": ("  Short name (letters, digits, _ or -)", "  짧은 이름(영문·숫자·_·-)"),
     "p_desc": ("  One line on what it does (optional; Enter = leave empty)", "  하는 일 한 줄(선택. Enter = 비워 둠)"),
-    "p_path_missing": ("  That folder does not exist: {path}. Use it anyway?", "  그 폴더가 없다: {path}. 그래도 쓸까?"),
+    "p_path_missing": ("  That folder does not exist: {path}. Use it anyway?", "  그 폴더가 없어요: {path}. 그래도 쓸까요?"),
     "p_mode": ("  How do you work with it?\n"
                "    1 = the CEO calls it in the background (headless, recommended)\n"
                "    2 = you work in it yourself in a terminal every day (live)\n"
                "    3 = the CEO runs it as a helper inside its own session (in_session)\n  Choose",
-               "  이 작업 폴더와 어떻게 일하나?\n"
+               "  이 작업 폴더와 어떻게 일하나요?\n"
                "    1 = CEO 가 백그라운드로 호출(headless, 권장)\n"
                "    2 = 대표가 매일 직접 터미널에서 사용(live)\n"
                "    3 = CEO 세션 안에서 보조로 실행(in_session)\n  선택"),
     "p_handoff": ("  Its handoff file, the note it reads first (relative to its folder; created if it is not there)",
-                  "  인계 문서(가장 먼저 읽는 메모, 작업 폴더 기준 경로. 없으면 설치기가 만든다)"),
+                  "  인계 문서(가장 먼저 읽는 메모, 작업 폴더 기준 경로. 없으면 설치기가 만들어요)"),
     "p_protected_intro": ("  Protected zone of {name}: files or folders that move real money or control live services\n"
                           "  (payments, pricing, live trading, send jobs). Agents will be denied changing them.\n"
                           "  One per line: relative to {path}, ~ or absolute. Empty line = done.",
                           "  {name} 의 보호 구역: 실제 돈이 움직이거나 라이브 서비스를 제어하는 파일·폴더\n"
-                          "  (결제·가격·실거래·발송 작업 등). 에이전트는 이 경로를 수정할 수 없게 된다.\n"
+                          "  (결제·가격·실거래·발송 작업 등). 에이전트는 이 경로를 수정할 수 없게 돼요.\n"
                           "  한 줄에 하나: {path} 기준 상대경로, ~ 또는 절대경로. 빈 줄 = 끝."),
     "p_protected_item": ("  protected path", "  보호 경로"),
     "p_protected_missing": ("  Not found: {path}. Keep it anyway (it will be protected once it exists)?",
-                            "  없는 경로다: {path}. 그래도 넣을까(생기면 그때부터 보호된다)?"),
+                            "  없는 경로예요: {path}. 그래도 넣을까요(생기면 그때부터 보호돼요)?"),
     "p_protected_none": ("  No protected path for {name}. Type a path to add it; type none if nothing there moves\n"
                          "  money or controls a live service; Enter = do not add this work folder",
-                         "  {name} 의 보호 경로가 없다. 경로를 입력하면 추가된다. 돈이 움직이거나 라이브 서비스를 제어하는\n"
+                         "  {name} 의 보호 경로가 없어요. 경로를 입력하면 추가돼요. 돈이 움직이거나 라이브 서비스를 제어하는\n"
                          "  파일이 정말 없으면 none. Enter = 이 작업 폴더를 추가하지 않음"),
     "no_projects_note": ("No project, so the protected-zone setup is skipped. When you add a project later, "
                          "the installer asks then.",
-                         "프로젝트가 없어 보호 구역 설정은 건너뜁니다. 나중에 프로젝트를 추가하면 그때 묻습니다."),
+                         "프로젝트가 없어 보호 구역 설정은 건너뛰어요. 나중에 프로젝트를 추가하면 그때 물어요."),
     "has_live": ("Is a server or bot always running on this computer right now? Not sure: N",
                  "지금 이 컴퓨터에서 항상 켜져 있는 서버나 봇이 있나요? 모르면 N"),
     "live_help": ("  Help: give its service name. On a Mac that is the launchd label (launchctl list shows them), on\n"
                   "  Linux the systemd unit (systemctl --user list-units). Agents will never start, stop or restart it.",
-                  "  도움말: 그 서비스의 이름을 적는다. Mac 은 launchd 라벨(launchctl list 로 보임), Linux 는 systemd 유닛\n"
-                  "  (systemctl --user list-units). 에이전트는 그 서비스를 시작·중지·재시작할 수 없게 된다."),
+                  "  도움말: 그 서비스의 이름을 적어요. Mac 은 launchd 라벨(launchctl list 로 보임), Linux 는 systemd 유닛\n"
+                  "  (systemctl --user list-units). 에이전트는 그 서비스를 시작·중지·재시작할 수 없게 돼요."),
     "live_services": ("  Its name, comma-separated if more than one (e.g. com.myshop.worker; Enter = none)",
                       "  서비스 이름(여러 개면 쉼표로 구분, 예: com.myshop.worker. Enter = 없음)"),
     "err_service_name": ("'{v}' is not a service name (a launchd label or systemd unit such as com.myshop.worker; "
                          "letters, digits, . _ - @ :)",
-                         "'{v}' 는 서비스 이름이 아니다(com.myshop.worker 같은 launchd 라벨이나 systemd 유닛. "
+                         "'{v}' 는 서비스 이름이 아니에요(com.myshop.worker 같은 launchd 라벨이나 systemd 유닛. "
                          "영문·숫자·. _ - @ :)"),
     "data_sources": ("Is there a file with numbers you want in every daily report? None yet: press Enter (having "
                      "none now is normal). E.g. applicants = ops/applicants.csv",
-                     "매일 보고에 넣고 싶은 숫자가 담긴 파일이 있나요? 아직 없으면 Enter(지금 없는 게 정상입니다). "
+                     "매일 보고에 넣고 싶은 숫자가 담긴 파일이 있나요? 아직 없으면 Enter(지금 없는 게 정상이에요). "
                      "예: 지원자 수 = ops/applicants.csv"),
     "data_item": ("  name = file (relative to this folder, ~ or absolute; empty line = done)",
                   "  이름 = 파일(이 폴더 기준, ~ 또는 절대경로. 빈 줄 = 끝)"),
     "yaml_missing": ("PyYAML (the only dependency) is missing. The command that installs it:\n  {cmd}",
-                     "필수 의존성 PyYAML 이 없다. 설치 명령:\n  {cmd}"),
-    "yaml_install_now": ("Run it now?", "지금 실행할까?"),
+                     "필수 의존성 PyYAML 이 없어요. 설치 명령:\n  {cmd}"),
+    "yaml_install_now": ("Run it now?", "지금 실행할까요?"),
     "yaml_failed": ("Installing PyYAML failed. Use a virtual environment instead:\n"
                     "  python3 -m venv .venv && .venv/bin/python -m pip install pyyaml\n"
                     "  .venv/bin/python scripts/install.py",
-                    "PyYAML 설치에 실패했다. 가상환경으로 진행한다:\n"
+                    "PyYAML 설치에 실패했어요. 가상환경으로 진행해요:\n"
                     "  python3 -m venv .venv && .venv/bin/python -m pip install pyyaml\n"
                     "  .venv/bin/python scripts/install.py"),
     "uv_missing": ("PyYAML (the only dependency) is missing. uv is installed, so this command creates the environment "
                    "{venv}\nwith PyYAML (the version in uv.lock):\n  {cmd}",
-                   "필수 의존성 PyYAML 이 없다. uv 가 있으므로 이 명령으로 PyYAML(uv.lock 에 고정된 버전)이 든\n"
-                   "환경 {venv} 를 만든다:\n  {cmd}"),
+                   "필수 의존성 PyYAML 이 없어요. uv 가 있으니 이 명령으로 PyYAML(uv.lock 에 고정된 버전)이 든\n"
+                   "환경 {venv} 를 만들어요:\n  {cmd}"),
     "uv_rerun": ("Then run the installer again with {py} instead of python3.",
-                 "그 뒤 python3 대신 {py} 로 설치기를 다시 실행한다."),
-    "uv_failed": ("uv sync did not finish; using pip instead.", "uv sync 가 끝나지 않았다. pip 로 진행한다."),
+                 "그 뒤 python3 대신 {py} 로 설치기를 다시 실행해요."),
+    "uv_failed": ("uv sync did not finish; using pip instead.", "uv sync 가 끝나지 않았어요. pip 로 진행해요."),
     "uv_ready": ("Environment ready. The installer continues with {py}; the service it writes runs that python too.",
-                 "환경 준비 완료. 설치기는 {py} 로 이어서 실행되고, 설치기가 쓰는 서비스도 그 python 을 쓴다."),
+                 "환경 준비 완료. 설치기는 {py} 로 이어서 실행되고, 설치기가 쓰는 서비스도 그 python 을 써요."),
     "uv_activate": ("This python is the uv environment {venv}: in each new Terminal window run  source {act}  first,\n"
                     "so that python3 in the commands below means it (the service runs it by itself).",
                     "이 python 은 uv 환경 {venv} 다. 새 터미널 창마다 먼저  source {act}  를 실행해야\n"
@@ -268,19 +269,19 @@ MSG = {
                         "없을 수 있다: 환경이 활성화되지 않았다). 또는 터미널 창마다 한 번  source {act}  를 실행하면\n"
                         "python3 로 입력해도 된다."),
     "invalid": ("  {err} (Ctrl+C to stop)", "  {err} (멈추려면 Ctrl+C)"),
-    "err_name": ("start with a letter; letters, digits, _ or - only", "영문자로 시작하고 영문·숫자·_·- 만 쓴다"),
-    "err_name_taken": ("{name} is already used by another project", "{name} 은(는) 다른 프로젝트가 이미 쓴다"),
+    "err_name": ("start with a letter; letters, digits, _ or - only", "영문자로 시작하고 영문·숫자·_·- 만 써요"),
+    "err_name_taken": ("{name} is already used by another project", "{name} 은(는) 다른 프로젝트가 이미 써요"),
     "err_placeholder": ("that is a template placeholder, not a real path; type the real path",
-                        "그건 템플릿 자리표시자다. 실제 경로를 입력한다"),
+                        "그건 템플릿 자리표시자예요. 실제 경로를 입력해 주세요"),
     "err_tz": ("'{v}' is not an IANA time zone name (e.g. Asia/Seoul, Europe/Berlin, UTC)",
-               "'{v}' 는 IANA 타임존 이름이 아니다(예: Asia/Seoul, Europe/Berlin, UTC)"),
-    "err_times": ("'{v}': write 24h times such as 08:00, 20:00", "'{v}': 08:00, 20:00 처럼 24시간제 시각으로 쓴다"),
-    "err_messenger": ("type telegram or none", "telegram 또는 none 을 입력한다"),
-    "err_roles": ("choose from cto, cro, cfo, cmo", "cto, cro, cfo, cmo 중에서 고른다"),
-    "err_choice": ("type one of {opts}", "{opts} 중 하나를 입력한다"),
-    "err_yes": ("type y or n (Enter = {d})", "y 또는 n 을 입력한다(Enter = {d})"),
+               "'{v}' 는 IANA 타임존 이름이 아니에요(예: Asia/Seoul, Europe/Berlin, UTC)"),
+    "err_times": ("'{v}': write 24h times such as 08:00, 20:00", "'{v}': 08:00, 20:00 처럼 24시간제 시각으로 써 주세요"),
+    "err_messenger": ("type telegram or none", "telegram 또는 none 을 입력해 주세요"),
+    "err_roles": ("choose from cto, cro, cfo, cmo", "cto, cro, cfo, cmo 중에서 골라 주세요"),
+    "err_choice": ("type one of {opts}", "{opts} 중 하나를 입력해 주세요"),
+    "err_yes": ("type y or n (Enter = {d})", "y 또는 n 을 입력해 주세요(Enter = {d})"),
     "closed": ("No answer (input closed). For an install without questions use --answers FILE.",
-               "입력이 닫혀 답을 받을 수 없다. 질문 없이 설치하려면 --answers FILE 을 쓴다."),
+               "입력이 닫혀 답을 받을 수 없어요. 질문 없이 설치하려면 --answers FILE 을 써 주세요."),
     "no_install": ("No installation in {dest} (config/report_daemon.yaml is missing): run python3 scripts/install.py first.",
                    "{dest} 에 설치가 없다(config/report_daemon.yaml 없음). 먼저 python3 scripts/install.py 를 실행한다."),
     "need_to": ("Without questions, say the new value: --to telegram or --to none.",
@@ -322,6 +323,13 @@ MSG = {
                           "projects, and add them again.",
                           "지난번 프로젝트에 들어 있는 경로다. 설치기를 다시 실행해 프로젝트 유지에 n 으로 답하고 "
                           "다시 추가한다."),
+    "refused_stop": ("STOPPED: no file was written. These work folders are the company folder or contain it:",
+                     "중단: 파일을 하나도 쓰지 않았다. 아래 작업 폴더는 이 회사 폴더이거나 그 폴더를 안에 품고 있다:"),
+    "refused_how": ("A work folder is a separate folder: from there the agents could edit the company folder's own "
+                    "settings (the allowlist, the deny rules). Give the project a folder of its own in the answers file, "
+                    "then run the installer again.",
+                    "작업 폴더는 따로 둔 폴더여야 한다. 그대로 두면 에이전트가 그곳에서 회사 폴더의 설정 파일(허용 목록, "
+                    "거부 규칙)까지 고칠 수 있다. 답변 파일에서 그 프로젝트에 별도 폴더를 적은 뒤 설치기를 다시 실행한다."),
     "signin_no": ("NOT signed in to Claude Code: the model part of each report works only after you sign in "
                   "(run claude, type /login)",
                   "Claude Code 에 로그인되어 있지 않다. 모델 보고(요약·CEO 의견)는 로그인 후 동작한다(claude 실행 후 /login)"),
@@ -369,8 +377,11 @@ MSG = {
                       "이 작업 폴더의 에이전트가 가장 먼저 읽는 메모. 최신 블록을 맨 위에 둔다."),
     "handoff_head": ("created by the installer", "설치기가 만듦"),
     "handoff_state": ("State: no work yet", "상태: 아직 작업 없음"),
-    "handoff_task": ("First task: (empty; the CEO fills it after the first plan, python3 scripts/first_plan.py)",
-                     "첫 과제: (비어 있음. 첫 계획(python3 scripts/first_plan.py) 뒤 CEO 가 채운다)"),
+    "handoff_task": ("First task: (empty. The first plan, python3 scripts/first_plan.py, is written to advisory_drafts/ "
+                     "and the owner action queue of the company folder; the owner copies this folder's first task "
+                     "here from the queue)",
+                     "첫 과제: (비어 있음. 첫 계획(python3 scripts/first_plan.py)의 결과는 회사 폴더의 advisory_drafts/ 와 "
+                     "대표 액션 큐에 쓰인다. 이 폴더의 첫 과제는 대표가 큐에서 골라 여기에 옮겨 적는다)"),
     "handoff_created": ("created {path} (the note its agent reads first)", "{path} 를 만들었다(에이전트가 먼저 읽는 메모)"),
     "next_queue": ("your to-do list from now on: config/owner_action_queue.yaml (it is the top of every report)",
                    "이제부터 할 일 목록: config/owner_action_queue.yaml (모든 보고의 맨 위)"),
@@ -606,6 +617,7 @@ def normalize(raw: dict, dest: Path, today: date) -> tuple:
                         f"com.myshop.worker); write the names, comma-separated")
     plan["live_rules"] = live_rules([n for n in split_services(raw.get("live_services")) if SERVICE_NAME.match(n)])
     plan["blocking"] = []
+    plan["refused"] = []  # work folders that are the company folder or contain it (not confirmed interactively)
     roles = raw.get("roles", list(ROLES))
     roles = re.split(r"[,\s]+", roles) if isinstance(roles, str) else list(roles or [])
     roles = [str(r).strip().lower() for r in roles if str(r).strip()]
@@ -653,7 +665,10 @@ def normalize(raw: dict, dest: Path, today: date) -> tuple:
         proj = {"name": name, "description": str(p.get("description") or "").strip(), "path": str(path),
                 "mode": mode, "handoff": str(p.get("handoff") or "HANDOFF.md"), "protected_raw": [],
                 "protected": [], "rules": [], "allow_missing": allow if (allow_all or allow_set) else None,
-                "later_rules": []}
+                "later_rules": [], "company_folder_confirmed": p.get("company_folder_confirmed") is True}
+        here = dest.resolve()
+        if (path == here or path in here.parents) and not proj["company_folder_confirmed"]:
+            plan["refused"].append(f"project {name}: {path}")
         entries = p.get("protected")
         if isinstance(entries, list):  # null or empty items are no answer (an empty path would protect the root)
             entries = [e for e in entries if e is not None and str(e).strip()]
@@ -694,6 +709,8 @@ def answers_record(plan: dict) -> dict:
     rec["projects"] = []
     for p in plan["projects"]:
         e = {k: p[k] for k in ("name", "description", "path", "mode", "handoff")}
+        if p.get("company_folder_confirmed"):  # the owner said yes to the question in an interactive install
+            e["company_folder_confirmed"] = True
         if p["state"] == "paths":
             e["protected"] = p["protected_raw"]
             if p.get("allow_missing"):
@@ -756,6 +773,7 @@ class Prompter:
 def ask_project(pr: Prompter, dest: Path, taken=()) -> Optional[dict]:
     """One project, or None when the owner leaves it (Enter on the folder or on the protected-zone question)."""
     print(pr.t("p_path_hint"), file=pr.out)
+    confirmed = False
     while True:
         raw = pr.ask("p_path")
         if not raw:
@@ -766,8 +784,8 @@ def ask_project(pr: Prompter, dest: Path, taken=()) -> Optional[dict]:
             print(pr.t("invalid", err=pr.t("err_placeholder")), file=pr.out)
             continue
         full = _abs(dest, path)
-        if (full == dest.resolve() or full in dest.resolve().parents) and \
-                not pr.yes("p_path_is_company", default=False, path=full):
+        confirmed = full == dest.resolve() or full in dest.resolve().parents
+        if confirmed and not pr.yes("p_path_is_company", default=False, path=full):
             continue  # the company folder itself, or a folder above it: almost always a mistake
         if full.is_dir() or pr.yes("p_path_missing", default=False, path=full):
             break
@@ -779,6 +797,8 @@ def ask_project(pr: Prompter, dest: Path, taken=()) -> Optional[dict]:
                             else pr.t("err_choice", opts="1, 2, 3"))) - 1]
     handoff = pr.ask("p_handoff", default="HANDOFF.md")
     base = {"name": name, "description": desc, "path": str(full), "mode": mode, "handoff": handoff}
+    if confirmed:
+        base["company_folder_confirmed"] = True
     print(pr.t("p_protected_intro", name=name, path=full), file=pr.out)
     entries, allowed = [], []
 
@@ -1629,6 +1649,14 @@ def stop_missing(plan: dict, lang: str, out, kept_projects: bool = False) -> int
 def install(plan: dict, problems: list, dest: Path, force: bool = False,
             confirm: Optional[Callable] = None, out=None, lang: str = "en", interactive: bool = False) -> int:
     out = out or sys.stdout
+    if plan.get("refused"):  # an answers file: the same as the interactive question's default no
+        print("", file=out)
+        print(say(lang, "refused_stop"), file=out)
+        for r in plan["refused"]:
+            print(f"  - {r}", file=out)
+        print(say(lang, "refused_how"), file=out)
+        print(say(lang, "status_not").split(" - ", 1)[0], file=out)
+        return 2
     if plan.get("blocking"):  # interactive answers confirm every missing path, so there it is a kept project
         return stop_missing(plan, lang, out, kept_projects=interactive)
     dest.mkdir(parents=True, exist_ok=True)

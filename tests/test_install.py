@@ -378,7 +378,7 @@ class ProtectedZone(Base):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             install.main(["--answers", str(f), "--dest", str(self.dest), "--lang", "ko"])
-        self.assertIn("프로젝트가 없어 보호 구역 설정은 건너뜁니다. 나중에 프로젝트를 추가하면 그때 묻습니다.", out.getvalue())
+        self.assertIn("프로젝트가 없어 보호 구역 설정은 건너뛰어요. 나중에 프로젝트를 추가하면 그때 물어요.", out.getvalue())
         self.assertNotIn("보호 구역 없음", out.getvalue())
 
 
@@ -520,7 +520,7 @@ class Questions(Base):
     def test_errors_follow_the_question_language(self):
         rc, out, asked = interactive(self, ["", "", "", "", "KST", ""], lang="ko")
         self.assertEqual(rc, 0, out)
-        self.assertIn("'KST' 는 IANA 타임존 이름이 아니다", out)
+        self.assertIn("'KST' 는 IANA 타임존 이름이 아니에요", out)
         self.assertIn("(멈추려면 Ctrl+C)", out)
         self.assertIn("질문 12개", out)
 
@@ -1069,10 +1069,10 @@ class CustomerSession(Base):
         rc, out, asked = interactive(self, [], lang="ko")
         self.assertEqual(rc, 0, out)
         self.assertTrue(any(p.startswith("에이전트가 일할 작업 폴더를 등록할까요? (예: 자료·기획서를 둘 폴더. 보호 구역은 이 "
-                                         "안에 둡니다. 지금 없으면 N, 나중에 추가 가능) [y/N]") for p in asked), asked)
+                                         "안에 둬요. 지금 없으면 N, 나중에 추가할 수 있어요) [y/N]") for p in asked), asked)
         self.assertTrue(any(p.startswith("지금 이 컴퓨터에서 항상 켜져 있는 서버나 봇이 있나요? 모르면 N [y/N]")
                             for p in asked), asked)
-        self.assertIn("매일 보고에 넣고 싶은 숫자가 담긴 파일이 있나요? 아직 없으면 Enter(지금 없는 게 정상입니다). "
+        self.assertIn("매일 보고에 넣고 싶은 숫자가 담긴 파일이 있나요? 아직 없으면 Enter(지금 없는 게 정상이에요). "
                       "예: 지원자 수 = ops/applicants.csv", out)
         self.assertFalse([p for p in asked if "launchd" in p or "systemd" in p])  # jargon only in the help line
         self.assertNotIn("도움말:", out)  # ... and that only after a yes
@@ -1114,10 +1114,22 @@ class CustomerSession(Base):
         rc, out, asked = interactive(self, ["2"] + [""] * 9 + ["y", str(self.dest), "y", "", "", "", "", "", "none"],
                                      lang="ko")
         self.assertEqual(rc, 0, out)  # a yes keeps it: the owner's call
-        self.assertTrue(any("이 회사 폴더이거나 그 폴더를 안에 품고 있다" in p for p in asked), asked)
+        self.assertTrue(any("이 회사 폴더이거나 그 폴더를 안에 품고 있어요" in p for p in asked), asked)
         self.assertTrue(any(p.strip().startswith("인계 문서(가장 먼저 읽는 메모, 작업 폴더 기준 경로. 없으면 설치기가 "
-                                                 "만든다)") for p in asked), asked)
+                                                 "만들어요)") for p in asked), asked)
         self.assertEqual(list(yaml.safe_load(self.read("config/logic_agents.yaml"))["agents"]), ["ceo"])
+        rec = yaml.safe_load(self.read("config/install_answers.yaml"))
+        self.assertIs(rec["projects"][0]["company_folder_confirmed"], True)  # the yes is kept for re-runs
+        rc, out = self.run_main(["--answers", str(self.dest / "config" / "install_answers.yaml")])
+        self.assertEqual(rc, 0, out)
+
+    def test_answers_file_refuses_the_company_folder_as_a_work_folder(self):
+        for folder in (self.dest, self.tmp):  # the company folder itself, and a folder above it
+            rc, out = self.run_install(self.answers(projects=[{"name": "ceo", "path": str(folder), "protected": "none"}]))
+            self.assertEqual(rc, 2, out)
+            self.assertIn("STOPPED: no file was written. These work folders are the company folder or contain it:", out)
+            self.assertIn(f"  - project ceo: {folder}", out)
+            self.assertFalse((self.dest / "CLAUDE.md").exists())
 
     def test_interactive_number_file_line(self):
         rc, out, asked = interactive(self, [""] * 11 + ["applicants = ops/applicants.csv", ""])
@@ -1135,7 +1147,8 @@ class CustomerSession(Base):
         made = (self.notes / "docs" / "HANDOFF.md").read_text()
         self.assertTrue(made.startswith("# notes 인계 문서\n"), made)
         self.assertIn("- 상태: 아직 작업 없음", made)
-        self.assertIn("- 첫 과제: (비어 있음", made)
+        self.assertIn("- 첫 과제: (비어 있음. 첫 계획(python3 scripts/first_plan.py)의 결과는 회사 폴더의 advisory_drafts/ 와 "
+                      "대표 액션 큐에 쓰인다. 이 폴더의 첫 과제는 대표가 큐에서 골라 여기에 옮겨 적는다)", made)
         self.assertNotIn("{{", made)
         self.assertEqual((self.shop / "HANDOFF.md").read_text(), "# handoff\n")  # an existing one is never touched
         self.assertIn(f"created {self.notes}/docs/HANDOFF.md", out)
@@ -1152,7 +1165,9 @@ class CustomerSession(Base):
         made = (self.shop / "HANDOFF.md").read_text()
         self.assertIn("# shop handoff", made)
         self.assertIn("- State: no work yet", made)
-        self.assertIn("- First task: (empty; the CEO fills it after the first plan, python3 scripts/first_plan.py)", made)
+        self.assertIn("- First task: (empty. The first plan, python3 scripts/first_plan.py, is written to advisory_drafts/ "
+                      "and the owner action queue of the company folder; the owner copies this folder's first task "
+                      "here from the queue)", made)
 
     def test_allowlist_step_in_plain_words(self):
         self.run_install(self.answers(language="Korean"))
