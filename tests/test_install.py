@@ -940,7 +940,8 @@ class SmallFixes(Base):
         self.run_install(self.answers(language="Korean"))
         items = {i["id"].rsplit("_", 1)[0]: i for i in yaml.safe_load(self.read("config/owner_action_queue.yaml"))}
         self.assertTrue(items["setup_telegram"]["prep"][0].startswith("텔레그램:"), items["setup_telegram"]["prep"])
-        self.assertIn("허용 목록", items["confirm_allowlist"]["prep"][1])
+        self.assertTrue(any("허용 목록 확정" in x for x in items["confirm_allowlist"]["prep"]),
+                        items["confirm_allowlist"]["prep"])
 
     def test_pytest_line_only_with_verbose(self):
         self.run_install(self.answers())
@@ -1158,10 +1159,31 @@ class CustomerSession(Base):
                                         "의 allowed_tools)을 읽고 괜찮으면 permissions_status 를 confirmed 로 바꾸거나, "
                                         "CEO 에이전트에게 \"허용 목록 확정\"이라고 말한다")
         self.assertTrue(any("date·by·quote·scope" in x for x in item["prep"]), item["prep"])
+        # fix list item 7: what a yes allows, per agent, comes first
+        self.assertEqual(item["prep"][0], f"확정하면: shop 에이전트는 자기 폴더 {self.shop} 안의 파일을 고칠 수 있다"
+                                          f"(보호 구역 2곳은 계속 금지)")
         self.run_install(self.answers(), "--force")
         rec = [i for i in yaml.safe_load(self.read("config/owner_action_queue.yaml"))
                if i["id"].startswith("confirm_allowlist_")]
         self.assertEqual(len(rec), 1)  # the same step is not added twice
+
+    def test_allowlist_step_says_what_a_yes_allows(self):
+        a = self.answers(messenger="none")
+        a["projects"] += [{"name": "notes", "path": str(self.notes), "protected": "none"},
+                          {"name": "desk", "path": str(self.notes), "mode": "live", "protected": "none"}]
+        rc, out = self.run_install(a)
+        self.assertEqual(rc, 0, out)
+        item = next(i for i in yaml.safe_load(self.read("config/owner_action_queue.yaml"))
+                    if i["id"].startswith("confirm_allowlist_"))
+        self.assertEqual(item["prep"][:2], [
+            f"If you confirm: the shop agent may edit files in its own folder {self.shop} (its 2 protected path(s) "
+            f"stay denied)",
+            f"If you confirm: the notes agent may edit files in its own folder {self.notes} (no protected zone: you "
+            f"confirmed none at install)"])
+        self.assertTrue(item["prep"][2].startswith("Open it: "), item["prep"])  # a live project gets no allowlist
+        reg = yaml.safe_load(self.read("config/logic_agents.yaml"))["agents"]
+        self.assertEqual(reg["shop"]["allowed_tools"], [f"Edit(/{self.shop}/**)"])  # the line says what this does
+        self.assertNotIn("allowed_tools", reg["desk"])
 
     def test_a_korean_company_name_gets_the_folder_name_as_service_label(self):
         rc, out = self.run_install(self.answers(company="목동 픽업", messenger="none"))

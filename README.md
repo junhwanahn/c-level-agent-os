@@ -138,7 +138,9 @@ test message, after asking you.
   by reading the list the installer proposed (`allowed_tools` in `config/logic_agents.yaml`); if it is fine, change
   `permissions_status` to `confirmed` (and fill `date`, `by`, `quote`, `scope` under `permissions_confirmed`: the
   doctor fails while one is empty), or tell the CEO agent "confirm the allowlist" and it records your words, the
-  date and the scope (example in the box below).
+  date and the scope (example in the box below). The item's first lines say, per agent, what a yes allows, for
+  example *If you confirm: the shop agent may edit files in its own folder ~/shop (its 2 protected path(s) stay
+  denied)*.
 - **Usage.** Project agents run with `model: opus` and `effort: high` by default (`defaults:` in
   `config/logic_agents.yaml`); lower them if your plan is small.
 - **Your own history.** The company folder starts as a copy of the template, so git still points at the template

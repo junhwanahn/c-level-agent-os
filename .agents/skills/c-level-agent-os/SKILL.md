@@ -132,7 +132,8 @@ the owner agreed to that call, and quote the agreement.
 In the dry run, point at `--disallowedTools`: it must list the owner's real protected paths as `Edit(//absolute/...)`.
 Drop `--dry-run` only after the owner has seen it. Tell the owner: until they confirm the allowlist, each project
 agent has only the tools of its own `.claude/settings*.json`, so expect "Needed permission: …" at the end of its
-first report. The remaining owner steps (Telegram bot, service registration, allowlist review) are already in
+first report. The allowlist item starts with one line per agent saying what a yes allows; show the owner those lines
+before they confirm. The remaining owner steps (Telegram bot, service registration, allowlist review) are already in
 `config/owner_action_queue.yaml` with their commands; point to README section 3 for the service.
 
 ## Owner action queue (ongoing)

@@ -125,7 +125,9 @@ python3 scripts/report_daemon.py --once --dry-run
   `.claude/settings*.json` 이 허용한 도구만 쓴다. 큐 항목이 할 일을 적어 둔다: 프로젝트 에이전트가 쓸 수 있는 도구 범위 확인.
   설치기가 제안한 목록(`config/logic_agents.yaml` 의 `allowed_tools`)을 읽고 괜찮으면 `permissions_status` 를 `confirmed` 로
   바꾸거나(`permissions_confirmed` 의 `date`·`by`·`quote`·`scope` 도 채운다. 비어 있으면 doctor 가 ✗), CEO 에이전트에게
-  "허용 목록 확정"이라고 말한다. 그러면 CEO 가 원문·날짜·범위를 기록한다(아래 용어 상자의 예시).
+  "허용 목록 확정"이라고 말한다. 그러면 CEO 가 원문·날짜·범위를 기록한다(아래 용어 상자의 예시). 큐 항목의 첫 줄들은
+  에이전트마다 확정하면 무엇이 허용되는지 적는다. 예: *확정하면: shop 에이전트는 자기 폴더 ~/shop 안의 파일을 고칠 수
+  있다(보호 구역 2곳은 계속 금지)*.
 - **사용량.** 프로젝트 에이전트의 기본값은 `model: opus`, `effort: high` 다(`config/logic_agents.yaml` 의 `defaults:`). 요금제가
   작으면 낮춘다.
 - **회사 기록.** 회사 폴더는 템플릿의 사본으로 시작하므로 git 이 여전히 템플릿 저장소를 가리킨다. 회사 기록이 그쪽으로

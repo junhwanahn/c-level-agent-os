@@ -1058,10 +1058,30 @@ def register_item(plan: dict, dest: Path, stamp: str, svc_rel: str, kind: str, l
             "title": title, "prep": prep}
 
 
+def allowlist_scope(plan: dict, ko: bool) -> list:
+    """One line per headless project: what confirming the proposed allowlist (Edit of its own folder, see
+    render_registry) lets its agent do, in plain words, and what stays denied."""
+    lines = []
+    for p in plan["projects"]:
+        if p["mode"] != "headless":
+            continue
+        n = len(p["protected"]) if p["state"] == "paths" else 0
+        if ko:
+            guard = {"paths": f"보호 구역 {n}곳은 계속 금지", "none": "보호 구역 없음(설치 때 none 으로 확인)"}.get(
+                p["state"], "보호 구역은 아직 답하지 않음: 설치가 미완료")
+            lines.append(f"확정하면: {p['name']} 에이전트는 자기 폴더 {p['path']} 안의 파일을 고칠 수 있다({guard})")
+        else:
+            guard = {"paths": f"its {n} protected path(s) stay denied",
+                     "none": "no protected zone: you confirmed none at install"}.get(
+                p["state"], "its protected zone is not answered yet: the install is not complete")
+            lines.append(f"If you confirm: the {p['name']} agent may edit files in its own folder {p['path']} ({guard})")
+    return lines
+
+
 def allowlist_item(plan: dict, stamp: str) -> dict:
     ko = _ko(plan)
     opener = "open -e" if sys.platform == "darwin" else "xdg-open"
-    return {
+    item = {
         "id": f"confirm_allowlist_{stamp}", "due": plan["today"], "owner": "human", "status": "open", "action": "local",
         "ready": True,
         "title": ("프로젝트 에이전트가 쓸 수 있는 도구 범위 확인: 설치기가 제안한 목록(config/logic_agents.yaml 의 "
@@ -1087,6 +1107,8 @@ def allowlist_item(plan: dict, stamp: str) -> dict:
                   "permissions_confirmed (python3 scripts/doctor.py fails while one is empty)",
                   "Until then each agent has only the tools of its own .claude/settings*.json; its first report "
                   "ends with 'Needed permission: ...'"])}
+    item["prep"] = allowlist_scope(plan, ko) + item["prep"]  # first: what a yes allows, per agent
+    return item
 
 
 def starter_items(plan: dict, dest: Path, label: str, service_file: Optional[str], svc_state: str = "missing",
