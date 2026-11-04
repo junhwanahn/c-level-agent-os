@@ -89,7 +89,8 @@ Claude subscription.
    does, so pressing Enter all the way through works: you get an installation without work folders and can add them
    later by running the installer again. Ctrl+C stops at any time; no installation file is written before the last
    question. If PyYAML (the only dependency) is missing, it offers to install it (with uv on PATH: `uv sync` into
-   `.venv`, then the installer continues with `.venv/bin/python`; otherwise pip). Pressing Enter at *How should
+   `.venv`, then the installer continues with `.venv/bin/python` and its summary prints the next commands with
+   `.venv/bin/python`, so they work without activating; otherwise pip). Pressing Enter at *How should
    reports reach you?* keeps the default `none`: reports are saved as files and no bot token is needed. Answer
    `telegram` there (or later: `python3 scripts/install.py --reconfigure delivery`) to receive them by Telegram. It
    ends with a check and one line: `STATUS: COMPLETE`, or `NOT COMPLETE` with the exact things to fix. The summary

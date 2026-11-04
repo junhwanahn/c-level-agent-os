@@ -27,6 +27,7 @@ import io
 import json
 import os
 import re
+import shlex
 import shutil
 import site
 import stat
@@ -90,8 +91,10 @@ class Base(unittest.TestCase):
         self.stub = write_stub(self.tmp / "bin" / "claude")
         self.home = self.tmp / "home"  # a fake HOME: the registered service copy is looked up there
         self.home.mkdir()
-        # keep the user site-packages (PyYAML installed with --user) visible to child pythons under the fake HOME
-        p = mock.patch.dict(os.environ, {"HOME": str(self.home), "PYTHONUSERBASE": site.getuserbase()})
+        # keep the user site-packages (PyYAML installed with --user) visible to child pythons under the fake HOME;
+        # VIRTUAL_ENV: the printed commands say python3 whether or not the tests run in an activated environment
+        p = mock.patch.dict(os.environ, {"HOME": str(self.home), "PYTHONUSERBASE": site.getuserbase(),
+                                         "VIRTUAL_ENV": sys.prefix})
         p.start()
         self.addCleanup(p.stop)
 
@@ -1184,6 +1187,33 @@ class CustomerSession(Base):
         reg = yaml.safe_load(self.read("config/logic_agents.yaml"))["agents"]
         self.assertEqual(reg["shop"]["allowed_tools"], [f"Edit(/{self.shop}/**)"])  # the line says what this does
         self.assertNotIn("allowed_tools", reg["desk"])
+
+    def test_next_commands_work_in_an_environment_that_is_not_activated(self):
+        """Fix list item 8 after the uv path: the installer's own uv sync restarts it with .venv/bin/python, but the
+        shell is not activated, so python3 there has no PyYAML. The printed one-liners name that python."""
+        venv = self.dest / ".venv"
+        with mock.patch.object(install, "run_python", return_value=(".venv/bin/python", venv)):
+            rc, out = self.run_install(self.answers(messenger="none"))
+        self.assertEqual(rc, 0, out)
+        self.assertIn("The commands below start with .venv/bin/python: the environment this installer ran in", out)
+        self.assertIn(f"source {venv}/bin/activate  once", out)
+        nxt = out.split("\nnext:\n", 1)[1].splitlines()
+        self.assertTrue(nxt[0].endswith(" .venv/bin/python scripts/first_plan.py"), nxt)  # one line, no option
+        self.assertTrue(nxt[2].endswith(".venv/bin/python scripts/report_daemon.py --once --dry-run"), nxt)
+        self.assertIn(".venv/bin/python scripts/report_daemon.py --status", out)  # the service block too
+        self.assertNotIn("python3 scripts/first_plan.py", out)
+
+    def test_run_python(self):
+        d = self.dest
+        same = {"prefix": "/usr", "base": "/usr", "exe": "/usr/bin/python3", "env": {}}
+        self.assertEqual(install.run_python(d, **same), ("python3", None))  # no virtual environment
+        venv = {"prefix": str(d / ".venv"), "base": "/usr", "exe": str(d / ".venv" / "bin" / "python")}
+        self.assertEqual(install.run_python(d, **venv, env={"VIRTUAL_ENV": str(d / ".venv")}), ("python3", None))
+        self.assertEqual(install.run_python(d, **venv, env={}), (".venv/bin/python", d / ".venv"))
+        other = self.tmp / "my folder" / ".venv"  # outside the company folder: the absolute path, quoted
+        word, env = install.run_python(d, prefix=str(other), base="/usr", exe=str(other / "bin" / "python"), env={})
+        self.assertEqual(word, shlex.quote(str(other / "bin" / "python")))
+        self.assertEqual(env, other)
 
     def test_a_korean_company_name_gets_the_folder_name_as_service_label(self):
         rc, out = self.run_install(self.answers(company="목동 픽업", messenger="none"))

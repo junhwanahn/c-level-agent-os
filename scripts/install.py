@@ -261,6 +261,12 @@ MSG = {
                     "so that python3 in the commands below means it (the service runs it by itself).",
                     "이 python 은 uv 환경 {venv} 다. 새 터미널 창마다 먼저  source {act}  를 실행해야\n"
                     "아래 명령의 python3 가 이 환경을 쓴다(서비스는 알아서 이 python 을 쓴다)."),
+    "venv_not_active": ("The commands below start with {py}: the environment this installer ran in, which has PyYAML\n"
+                        "(python3 in this window may not: the environment is not activated). Or run  source {act}  once\n"
+                        "per Terminal window, then python3 works too.",
+                        "아래 명령은 {py} 로 시작한다. 설치기가 실행된 환경이고 PyYAML 이 들어 있다(이 창의 python3 에는\n"
+                        "없을 수 있다: 환경이 활성화되지 않았다). 또는 터미널 창마다 한 번  source {act}  를 실행하면\n"
+                        "python3 로 입력해도 된다."),
     "invalid": ("  {err} (Ctrl+C to stop)", "  {err} (멈추려면 Ctrl+C)"),
     "err_name": ("start with a letter; letters, digits, _ or - only", "영문자로 시작하고 영문·숫자·_·- 만 쓴다"),
     "err_name_taken": ("{name} is already used by another project", "{name} 은(는) 다른 프로젝트가 이미 쓴다"),
@@ -980,7 +986,7 @@ def service_blocks(dest: Path, svc_rel: str, kind: str, label: str, messenger: s
     qq = lambda s: shlex.quote(str(s))  # noqa: E731
     cd = [f"cd {qq(dest)}"] if with_cd else []
     tg = messenger == "telegram"
-    status = "python3 scripts/report_daemon.py --status"
+    status = f"{run_python(dest)[0]} scripts/report_daemon.py --status"
     if kind == "launchd":
         target = f"~/Library/LaunchAgents/{label}.plist"
         first = cd + ([f"launchctl bootout gui/$(id -u)/{label}"] if registered else [])
@@ -1001,10 +1007,10 @@ def service_blocks(dest: Path, svc_rel: str, kind: str, label: str, messenger: s
     return [("svc_block_all", first + start + [status])]
 
 
-def restart_lines(kind: str, label: str) -> list:
+def restart_lines(kind: str, label: str, py: str = "python3") -> list:
     if kind == "launchd":
-        return [f"launchctl kickstart -k gui/$(id -u)/{label}", "python3 scripts/report_daemon.py --status"]
-    return ["systemctl --user restart report-daemon", "python3 scripts/report_daemon.py --status"]
+        return [f"launchctl kickstart -k gui/$(id -u)/{label}", f"{py} scripts/report_daemon.py --status"]
+    return ["systemctl --user restart report-daemon", f"{py} scripts/report_daemon.py --status"]
 
 
 def _ko(plan_or_language) -> bool:
@@ -1778,8 +1784,11 @@ def summary_lines(dest: Path, actual: dict, rep, fixes: list, complete: bool, la
     L.append("sign-in:  " + say(lang, {True: "signin_ok", False: "signin_no"}.get(login, "signin_unknown")))
     L.append(f"doctor:   {rep.count('ok')} ok, {rep.count('warn')} warning(s), {rep.count('fail')} failure(s)")
     L.append("")
+    py, venv = run_python(dest)
     uv_env = uv_env_of_this_python()
-    if uv_env:  # python3 in the lines below is this environment only once it is activated
+    if venv is not None:  # not activated: the lines below name this python, so they work in this window
+        L += [say(lang, "venv_not_active", py=py, act=shlex.quote(str(venv / "bin" / "activate"))), ""]
+    elif uv_env:  # activated here; python3 in a new window is this environment only once it is activated there
         L += [say(lang, "uv_activate", venv=uv_env, act=shlex.quote(str(uv_env / "bin" / "activate"))), ""]
     if not complete:
         L.append(say(lang, "status_not"))
@@ -1792,13 +1801,13 @@ def summary_lines(dest: Path, actual: dict, rep, fixes: list, complete: bool, la
     L.append(say(lang, "status_ok"))
     L += ["", say(lang, "next")]
     cd = "" if Path.cwd().resolve() == dest.resolve() else f"cd {shlex.quote(str(dest))} && "
-    L.append(f"  {say(lang, 'next_plan')}  {cd}python3 scripts/first_plan.py")
+    L.append(f"  {say(lang, 'next_plan')}  {cd}{py} scripts/first_plan.py")
     L.append(f"     {say(lang, 'time_cost', n=len((r or {}).get('report_times') or []) or 2)}")
-    L.append(f"  {say(lang, 'next_report')}  {cd}python3 scripts/report_daemon.py --once --dry-run")
+    L.append(f"  {say(lang, 'next_report')}  {cd}{py} scripts/report_daemon.py --once --dry-run")
     L += service_lines(dest, actual, lang, num="3. ")
     headless = [x["name"] for x in (projects or []) if x["mode"] == "headless"]
     if headless:
-        L.append(f"  {say(lang, 'next_agent')}  {cd}python3 scripts/logic_agent.py {headless[0]} "
+        L.append(f"  {say(lang, 'next_agent')}  {cd}{py} scripts/logic_agent.py {headless[0]} "
                  f"-p \"Read your handoff and report status in 5 lines\" --dry-run")
     opener = "open -e" if sys.platform == "darwin" else "xdg-open"
     L.append(f"  {say(lang, 'next_queue')}")
@@ -1999,7 +2008,7 @@ def reconfigure(dest: Path, item: str, pr: Optional[Prompter], to: Optional[str]
     running = [s for s in actual["services"] if s["installed"] == "same"]
     if restart and running and not rep.failures:
         print(f"\n{say(lang, 'restart_after')}", file=out)
-        for ln in restart_lines(running[0]["kind"], running[0]["label"]):
+        for ln in restart_lines(running[0]["kind"], running[0]["label"], run_python(dest)[0]):
             print(f"  {ln}", file=out)
     return 0 if not rep.failures else 1
 
@@ -2013,6 +2022,29 @@ def _has_yaml() -> bool:
         return True
     except ImportError:
         return False
+
+
+def run_python(dest: Path, prefix: Optional[str] = None, base: Optional[str] = None, exe: Optional[str] = None,
+               env: Optional[dict] = None) -> tuple:
+    """(word, venv): how the printed commands call python. python3 (venv None), unless this python is a virtual
+    environment the shell has not activated (after the installer's own uv sync, or .venv/bin/python typed by hand):
+    python3 there may have no PyYAML, so the commands name this python, relative to the company folder when it is
+    inside it, and venv is that environment (for the activate hint)."""
+    prefix = sys.prefix if prefix is None else prefix
+    base = getattr(sys, "base_prefix", sys.prefix) if base is None else base
+    env = os.environ if env is None else env
+    if Path(prefix).resolve() == Path(base).resolve():
+        return "python3", None
+    active = env.get("VIRTUAL_ENV")
+    if active and Path(active).resolve() == Path(prefix).resolve():
+        return "python3", None
+    p = Path(os.path.abspath(sys.executable if exe is None else exe))
+    p = p.parent.resolve() / p.name  # never the last link: a venv's python links to the base interpreter
+    try:
+        word = str(p.relative_to(dest.resolve()))
+    except ValueError:
+        word = str(p)
+    return shlex.quote(word), Path(prefix)
 
 
 def uv_env_of_this_python() -> Optional[Path]:

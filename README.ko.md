@@ -84,7 +84,8 @@ python3 scripts/report_daemon.py --once --dry-run
    [대괄호] 기본값이 있거나 Enter 가 무엇을 하는지 적혀 있어서, 끝까지 Enter 만 눌러도 설치가 끝난다(작업 폴더 없이
    설치되고, 설치기를 다시 실행해 나중에 추가할 수 있다). 언제든 Ctrl+C 로 멈출 수 있고, 마지막 질문 전에는 설치 파일을
    하나도 쓰지 않는다. 유일한 의존성 PyYAML 이 없으면 설치를 제안한다(PATH 에 uv 가 있으면 `uv sync` 로 `.venv` 를
-   만들고 `.venv/bin/python` 으로 이어서 실행한다. 없으면 pip). *보고를 어디로 받을까?* 에서 Enter 를 누르면
+   만들고 `.venv/bin/python` 으로 이어서 실행하며, 요약의 다음 명령도 `.venv/bin/python` 으로 출력해 활성화 없이 그대로
+   된다. 없으면 pip). *보고를 어디로 받을까?* 에서 Enter 를 누르면
    기본값 `none` 이다: 보고가 파일로 저장되고 봇 토큰이 필요 없다. 텔레그램으로 받으려면 거기서 `telegram` 이라고
    답하거나 나중에 `python3 scripts/install.py --reconfigure delivery` 를 실행한다. 마지막에 점검을 돌리고 한 줄로 끝난다:
    `STATUS: COMPLETE`, 또는 고칠 항목을 나열한 `NOT COMPLETE`. 요약은 실제로 쓴 파일을 다시 읽어 보여주고, 3절의 서비스
