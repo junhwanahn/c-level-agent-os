@@ -41,6 +41,7 @@ Dependencies: Python 3.9+, PyYAML. Check flag names against `claude --help` for 
 from __future__ import annotations
 
 import argparse
+import atexit
 import fcntl
 import json
 import os
@@ -48,6 +49,7 @@ import re
 import signal
 import subprocess
 import sys
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -237,21 +239,84 @@ def _child_env() -> dict:
     return {k: v for k, v in os.environ.items() if k != "CLAUDECODE" and not k.startswith("CLAUDE_CODE_")}
 
 
-def _run(cmd: list, prompt: str, cwd: str, timeout: int) -> tuple[int, str, str, int]:
-    """Run in a new process group; on timeout kill the whole group (ssh/node children too) and return rc 124."""
-    t0 = time.monotonic()
-    p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                         text=True, cwd=cwd, env=_child_env(), start_new_session=True)
+# Seconds between SIGTERM and SIGKILL when the child's process group is torn down on an abnormal exit.
+KILL_GRACE_SEC = 5.0
+_LIVE_GROUPS: set = set()   # pgids of children still running (atexit safety net)
+
+
+def _signal_group(pgid: int, sig: int) -> None:
     try:
-        out, err = p.communicate(input=prompt, timeout=timeout)
-        return p.returncode, out or "", err or "", int((time.monotonic() - t0) * 1000)
+        os.killpg(pgid, sig)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
+def _terminate_group(p: "subprocess.Popen") -> None:
+    """SIGTERM the child's group, wait up to KILL_GRACE_SEC seconds, SIGKILL whatever is left, reap the child."""
+    _signal_group(p.pid, signal.SIGTERM)
+    try:
+        p.wait(timeout=KILL_GRACE_SEC)
     except subprocess.TimeoutExpired:
+        pass
+    _signal_group(p.pid, signal.SIGKILL)   # also catches grandchildren that outlived the child
+    p.wait()
+    _LIVE_GROUPS.discard(p.pid)
+
+
+def _kill_live_groups() -> None:
+    for pgid in list(_LIVE_GROUPS):
+        _signal_group(pgid, signal.SIGKILL)
+
+
+atexit.register(_kill_live_groups)
+
+
+def _raise_exit(signum, frame):
+    raise SystemExit(128 + signum)
+
+
+def _install_stop_handlers() -> dict:
+    """Turn SIGTERM/SIGINT/SIGHUP into SystemExit so cleanup runs. Only in the main thread and only where the
+    handler is still the default (a host process's own handlers are left alone)."""
+    old: dict = {}
+    if threading.current_thread() is not threading.main_thread():
+        return old
+    for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        cur = signal.getsignal(s)
+        if cur in (signal.SIG_DFL, signal.default_int_handler):
+            old[s] = cur
+            signal.signal(s, _raise_exit)
+    return old
+
+
+def _run(cmd: list, prompt: str, cwd: str, timeout: int) -> tuple[int, str, str, int]:
+    """Run in a new process group. On timeout the whole group (ssh/node children too) is killed (rc 124).
+    If this process is told to stop (SIGTERM/SIGINT/SIGHUP) or leaves for any other exception, the child's
+    group gets SIGTERM, KILL_GRACE_SEC to exit, then SIGKILL, and is reaped before the exception propagates
+    (so the caller's lock is released only once the child is gone)."""
+    t0 = time.monotonic()
+    old = _install_stop_handlers()
+    try:
+        p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                             text=True, cwd=cwd, env=_child_env(), start_new_session=True)
+        _LIVE_GROUPS.add(p.pid)
         try:
-            os.killpg(p.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-        out, err = p.communicate()
-        return 124, out or "", f"timeout {timeout}s\n{err or ''}", int((time.monotonic() - t0) * 1000)
+            out, err = p.communicate(input=prompt, timeout=timeout)
+            _LIVE_GROUPS.discard(p.pid)
+            return p.returncode, out or "", err or "", int((time.monotonic() - t0) * 1000)
+        except subprocess.TimeoutExpired:
+            _signal_group(p.pid, signal.SIGKILL)
+            out, err = p.communicate()
+            _LIVE_GROUPS.discard(p.pid)
+            return 124, out or "", f"timeout {timeout}s\n{err or ''}", int((time.monotonic() - t0) * 1000)
+        except BaseException:
+            # the child lives in its own session, so a signal sent to this process's group never reaches it:
+            # tear it down ourselves
+            _terminate_group(p)
+            raise
+    finally:
+        for s, h in old.items():
+            signal.signal(s, h)
 
 
 def _parse(out: str) -> dict:

@@ -591,6 +591,17 @@ def _child_env(drop=()) -> dict:
             if k != "CLAUDECODE" and not k.startswith("CLAUDE_CODE_") and k not in drop}
 
 
+# Seconds between SIGTERM and SIGKILL for a child group; must exceed scripts/logic_agent.py KILL_GRACE_SEC.
+WRAPPER_KILL_GRACE_SEC = 15.0
+
+
+def _signal_group(pgid: int, sig: int) -> None:
+    try:
+        os.killpg(pgid, sig)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
 def run_cmd(cmd: list, stdin_text: str, cwd: str, timeout: int, env_drop=()) -> tuple:
     """(rc, stdout, stderr, ms). Own process group; on timeout or daemon stop the whole group is killed (rc 124)."""
     t0 = time.monotonic()
@@ -604,10 +615,14 @@ def run_cmd(cmd: list, stdin_text: str, cwd: str, timeout: int, env_drop=()) -> 
         return 126, "", f"cannot start {cmd[0]}: {e}", 0
 
     def kill():
+        # SIGTERM first so logic_agent.py can tear down its own `claude` child (which lives in a separate
+        # session this group signal cannot reach); SIGKILL only after the grace period.
+        _signal_group(p.pid, signal.SIGTERM)
         try:
-            os.killpg(p.pid, signal.SIGKILL)
-        except (ProcessLookupError, PermissionError):
+            p.wait(timeout=WRAPPER_KILL_GRACE_SEC)
+        except subprocess.TimeoutExpired:
             pass
+        _signal_group(p.pid, signal.SIGKILL)
 
     try:
         out, err = p.communicate(input=stdin_text, timeout=timeout)

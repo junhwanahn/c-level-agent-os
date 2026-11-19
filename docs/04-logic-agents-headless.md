@@ -82,6 +82,11 @@ External publication, critical-zone edits and irreversible actions always do.
 
 - Strips `CLAUDECODE` / `CLAUDE_CODE_*` from the child environment so a call from inside a session is not blocked as nested.
 - Starts the child in its own process group; on timeout it kills the whole group (ssh, node children) and returns rc 124.
+- When the runner ends on SIGTERM, SIGINT, SIGHUP or an exception, it sends SIGTERM to the `claude` process group, waits
+  `KILL_GRACE_SEC` (5 s), sends SIGKILL, and only then releases the per-agent lock. The reporting daemon sends SIGTERM to
+  the runner first and SIGKILL only after the longer `WRAPPER_KILL_GRACE_SEC` (15 s).
+- Limits: if the runner itself receives SIGKILL it cannot clean up, and a signal arriving in the few milliseconds while
+  the child is being started can be missed.
 - Appends one JSON line per call to `state/logic_agent_calls.jsonl`: agent, model, session reason, cost, duration, errors.
 - `--dry-run` prints the exact command and preamble, then a `WARNING:` line for a placeholder rule, a missing handoff
   file or an ignored `Write(path)` rule, and a note while the allowlist is not confirmed. `--status` lists sessions and
