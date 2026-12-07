@@ -311,6 +311,12 @@ kill-switch 가 발동해 설계대로 집행됐다. 멈추는 데에는 누구�
 
 공개 기록: [crynomad.ai/track-record.html#volcano](https://crynomad.ai/track-record.html#volcano)
 
+### 사례: 실행 기록으로 그린 에이전트 조직
+
+<p align="center"><img src="docs/assets/agent-org.ko.png" alt="에이전트 조직: 사람 승인 관문 아래의 총괄과 역할별 에이전트, 역할별 호출 수, 일별 호출, 자기 개선 판정" width="1200" /></p>
+
+이 화면은 에이전트 조직을 역할별로 그린다. 총괄, 역할별 에이전트, 그 위의 사람 승인 관문, 역할별 호출 수다. 실제 실행 기록에서 집계했고 집계 기간은 2026-11-08 ~ 2026-12-07(기준 시각 2026-12-07 13:30 KST)이다. 화면에는 역할 이름 · 실행 방식 · 건수 · 비율 · 날짜만 나오고, 에이전트가 한 일의 내용 · 지시문 · 비용은 넣지 않았다. 페이지는 외부 자원 없이 파일 하나로 된 html 이다: [`docs/showcase/agent-org.ko.html`](docs/showcase/agent-org.ko.html). GitHub 에서는 소스로 보이므로 내려받아 브라우저로 연다.
+
 ### 구성
 
 ```

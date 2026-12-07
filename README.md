@@ -336,6 +336,12 @@ touch capital or restart anything. Both stayed with the owner, as `approval_requ
 
 Public record: [crynomad.ai/track-record.html#volcano](https://crynomad.ai/track-record.html#volcano)
 
+### Showcase: the agent organization, drawn from run records
+
+<p align="center"><img src="docs/assets/agent-org.png" alt="Agent organization: a human approval gate above an orchestrator and role agents, with call counts per role, daily calls and self-improvement verdicts" width="1200" /></p>
+
+This screen draws the agent organization by role: the orchestrator, the role agents, the human approval gate above them, and the number of calls each role made. It is aggregated from real run records for the window 2026-11-08 to 2026-12-07 (as of 2026-12-07 13:30 KST). Only role labels, run modes, counts, ratios and dates appear; what the agents worked on, their instructions and cost are not included. The page is one self-contained HTML file, [`docs/showcase/agent-org.html`](docs/showcase/agent-org.html); GitHub shows it as source, so download it and open it in a browser.
+
 ### Layout
 
 ```
